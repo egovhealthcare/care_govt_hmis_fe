@@ -8,7 +8,7 @@ import CareIcon from "@/CAREUI/icons/CareIcon";
 
 import { Button } from "@/components/ui/button";
 import { MonetaryDisplay } from "@/components/ui/monetary-display";
-import { SheetFooter } from "@/components/ui/sheet";
+import { SheetBody, SheetFooter } from "@/components/ui/sheet";
 
 import {
   InvoiceCreate,
@@ -93,54 +93,56 @@ export function InvoiceNoDuesAutoBalance({
 
   return (
     <>
-      <div className="space-y-6 py-4">
-        <div className="rounded-lg border border-green-200 bg-green-50 p-4">
-          <div className="flex items-start gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700">
-              <CheckCircle2 className="size-5" />
-            </span>
-            <div className="min-w-0 space-y-1">
-              <p className="text-base font-semibold text-gray-950">
-                {t("invoice_has_no_dues")}
-              </p>
+      <SheetBody>
+        <div className="space-y-6">
+          <div className="rounded-lg border border-green-200 bg-green-50 p-4">
+            <div className="flex items-start gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700">
+                <CheckCircle2 className="size-5" />
+              </span>
+              <div className="min-w-0 space-y-1">
+                <p className="text-base font-semibold text-gray-950">
+                  {t("invoice_has_no_dues")}
+                </p>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
-          <div className="flex items-center justify-between gap-3 text-sm">
-            <span className="text-gray-600">{t("invoice_total")}</span>
-            <span className="font-medium text-gray-950">
-              <MonetaryDisplay amount={invoice.total_gross} />
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-3 text-sm">
-            <span className="text-gray-600">
-              {t("total_payments_received")}
-            </span>
-            <span className="font-medium text-green-700">
-              <MonetaryDisplay amount={invoice.total_payments} />
-            </span>
-          </div>
-          {advanceAdjusted && isPositive(advanceAdjusted) && (
+          <div className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
             <div className="flex items-center justify-between gap-3 text-sm">
-              <span className="text-gray-600">{t("advance_adjusted")}</span>
-              <span className="font-medium text-green-700">
-                <MonetaryDisplay amount={advanceAdjusted} />
+              <span className="text-gray-600">{t("invoice_total")}</span>
+              <span className="font-medium text-gray-950">
+                <MonetaryDisplay amount={invoice.total_gross} />
               </span>
             </div>
-          )}
-          <div className="flex items-center justify-between gap-3 border-t border-gray-200 pt-3 text-sm">
-            <span className="text-gray-600">{t("outstanding_balance")}</span>
-            <span className="font-semibold text-gray-950">
-              <MonetaryDisplay amount="0" />
-            </span>
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <span className="text-gray-600">
+                {t("total_payments_received")}
+              </span>
+              <span className="font-medium text-green-700">
+                <MonetaryDisplay amount={invoice.total_payments} />
+              </span>
+            </div>
+            {advanceAdjusted && isPositive(advanceAdjusted) && (
+              <div className="flex items-center justify-between gap-3 text-sm">
+                <span className="text-gray-600">{t("advance_adjusted")}</span>
+                <span className="font-medium text-green-700">
+                  <MonetaryDisplay amount={advanceAdjusted} />
+                </span>
+              </div>
+            )}
+            <div className="flex items-center justify-between gap-3 border-t border-gray-200 pt-3 text-sm">
+              <span className="text-gray-600">{t("outstanding_balance")}</span>
+              <span className="font-semibold text-gray-950">
+                <MonetaryDisplay amount="0" />
+              </span>
+            </div>
           </div>
         </div>
-      </div>
+      </SheetBody>
 
-      <SheetFooter className="sticky bottom-0 -mx-6 border-t border-gray-200 bg-white p-4">
-        <div className="flex justify-between gap-3">
+      <SheetFooter>
+        <div className="flex w-full justify-between gap-3">
           <Button
             type="button"
             variant="outline"

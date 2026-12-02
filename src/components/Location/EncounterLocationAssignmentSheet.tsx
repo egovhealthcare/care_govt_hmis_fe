@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetFooter,
   SheetHeader,
@@ -95,14 +96,14 @@ export function EncounterLocationAssignmentSheet({
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetContent className="w-full sm:max-w-3xl flex flex-col">
-        <SheetHeader className="space-y-1">
-          <SheetTitle className="text-base font-semibold">
+      <SheetContent size="xl">
+        <SheetHeader>
+          <SheetTitle>
             {t("select_location")}
           </SheetTitle>
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto pr-1 -mr-1 mt-2">
+        <SheetBody>
           <LocationNavigation
             locations={navigation.allLocations}
             beds={navigation.allBeds}
@@ -132,9 +133,9 @@ export function EncounterLocationAssignmentSheet({
             onGoBack={navigation.goBack}
             onClearSelection={navigation.clearBedSelection}
           />
-        </div>
+        </SheetBody>
 
-        <SheetFooter className="border-t border-gray-200 pt-4 mt-2 gap-2 sm:gap-2">
+        <SheetFooter>
           <Button
             type="button"
             variant="ghost"

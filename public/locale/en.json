@@ -1,7 +1,7 @@
 {
   "ip_number": "IP Number",
   "invoice_creation_failed": "Invoice creation failed",
-  "proceed_to_billing": "Proceed to Billing",
+  "proceed": "Proceed",
   "book_without_token": "Book w/o Token",
   "book_with_token": "Book w. {{category}} Token",
   "more_options": "More options",
@@ -46,5 +46,7 @@
   "invoice_amount_due": "Invoice Amount Due",
   "amount_due_after_account_adjustment": "Amt. Due (Adv. Adjusted)",
   "paid_so_far": "Paid so far",
-  "advance_adjusted": "Advance adjusted"
+  "advance_adjusted": "Advance adjusted",
+  "admission_select_ward": "Select {{name}}",
+  "admission_change_location": "Change location"
 }

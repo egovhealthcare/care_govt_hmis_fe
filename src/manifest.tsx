@@ -5,7 +5,6 @@ import "./componentOverrides";
 import { PatientRead } from "@/types/emr/patient/patient";
 import { FacilityRead } from "@/types/facility/facility";
 import { BookAppointmentDetails as BookAppointmentPage } from "@/pages/Appointments/BookAppointment/BookAppointmentPage";
-import CreateInpatientEncounterPage from "@/pages/Encounters/CreateInpatientEncounterPage";
 import EncounterExternalIdentifierSettings from "@/pages/Facility/settings/EncounterExternalIdentifierSettings";
 
 interface NavigationLink {
@@ -21,13 +20,6 @@ interface Manifest {
   routes: Record<string, (...args: any) => React.ReactNode>;
   extends: string[];
   components: {
-    PatientHomeQuickActions: React.LazyExoticComponent<
-      React.FC<{
-        patient: PatientRead;
-        facilityId?: string;
-        className?: string;
-      }>
-    >;
     PatientInfoCardActions: React.LazyExoticComponent<
       React.FC<{
         patient: PatientRead;
@@ -50,15 +42,6 @@ const manifest: Manifest = {
     "/facility/:facilityId/patient/:patientId/book-appointment": ({
       patientId,
     }) => <BookAppointmentPage patientId={patientId} />,
-    "/facility/:facilityId/patient/:patientId/encounter/create": ({
-      facilityId,
-      patientId,
-    }) => (
-      <CreateInpatientEncounterPage
-        facilityId={facilityId}
-        patientId={patientId}
-      />
-    ),
     "/facility/:facilityId/settings/encounter": ({ facilityId }) => (
       <EncounterExternalIdentifierSettings facilityId={facilityId} />
     ),
@@ -67,9 +50,6 @@ const manifest: Manifest = {
   components: {
     PatientInfoCardActions: lazy(
       () => import("./components/Patient/PatientInfoCardActions"),
-    ),
-    PatientHomeQuickActions: lazy(
-      () => import("@/components/Patient/PatientHomeQuickActions"),
     ),
     FacilityHomeActions: lazy(
       () => import("@/components/Facility/FacilityHomeActions"),

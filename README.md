@@ -49,6 +49,63 @@ print falls back to care_fe's content.
 The host must allow the override: add `TypstPrintPreview` to care_fe's
 `REACT_MFE_REGISTERED_COMPONENTS`.
 
+### Admission
+
+The plug overrides care_fe's `AdmissionForm` (patient home → Admission) with
+a copy (`src/components/Encounter/AdmissionForm.tsx`) that:
+
+- admits in one atomic `care_super_batch_be` request instead of two batches,
+- lets the admission be In progress, Planned (which allows a future date) or
+  On hold, where care_fe always admits as In progress,
+- preselects "Create new account", and after admitting opens the account
+  (with the payment sheet open when it has an issued invoice) instead of the
+  encounter; with no account to open it goes to the encounter,
+- shows the encounter's extension fields for the `ip_admission_form` context
+  (e.g. attender details),
+- lets the user pick a ward instead of a bed when the
+  `encounter_kind_location_assignment` extension is installed, and requires
+  a bed or ward when that extension's schema marks `location` required.
+
+The host must allow the override: add `AdmissionForm` to
+`REACT_MFE_REGISTERED_COMPONENTS`.
+
+## Configuration
+
+Everything the plug does that a deployment can switch or tune. Host settings
+are read from care_fe's config (`window.__CORE_ENV__`), so they are set on the
+host, not on the plug.
+
+### Host (care_fe) environment
+
+| Setting | Effect in the plug |
+| --- | --- |
+| `REACT_MFE_REGISTERED_COMPONENTS` | Must list every overridden component: `TypstPrintPreview`, `AdmissionForm`, `BookAppointmentDetails`, `PaymentReconciliationSheet` and `DispenseOrderViewFooter`. A missing name silently shows care_fe's version. |
+| `REACT_ALLOWED_ENCOUNTER_CLASSES` | Admission offers only the allowed classes of inpatient (`imp`) and observation (`obsenc`). |
+| `REACT_PAYMENT_LOCATION_REQUIRED` (default `true`) | Payment sheet: the payment location is required. |
+| `REACT_DEFAULT_PAYMENT_METHOD` | Payment sheet: the preselected payment method. |
+| `REACT_PAGINATION_LIMIT_OFFSET_MAX_LIMIT` (default `200`) | Page size for the plug's "fetch all pages" queries. |
+
+### Backend extensions (care_state_hmis)
+
+Extension fields follow their JSON schema: fields in its `required` list,
+or required by an `if`/`then` rule, are required in the form, and `x-ui.contexts` / `x-ui.render_blacklist` decide
+where a field shows.
+
+| Extension | Effect in the plug |
+| --- | --- |
+| Encounter extensions with `ip_admission_form` in `x-ui.contexts` (e.g. `encounter_attender`) | Shown in the admission form's "Additional details" panel and saved on the encounter. Required fields block admitting. |
+| `encounter_kind_location_assignment` | Installed: admission can pick a ward (any location above the beds) instead of a bed; it is saved to this extension as the location path. `location` in its write schema's `required`: a bed or ward is required to admit. |
+| Payment reconciliation extensions | Shown in the payment sheet (no context filter). Required fields block recording the payment. |
+
+### Backend plugs and facility data
+
+| Source | Effect in the plug |
+| --- | --- |
+| `care_super_batch_be` | Required. Admission, booking with a token and the appointment invoice run as one atomic request each. |
+| Encounter identifiers service (`/api/encounter_identifiers/...`) | Required for the encounter identifier settings page. The generated identifier is the IP number on the invoice print (inpatient accounts only). |
+| Token categories (facility, per resource type) | Booking offers "book with token" for each; the category marked default is preselected, otherwise "without token". |
+| Charge items linked to an appointment, and the patient's open account | "Proceed to billing" issues an invoice only when both exist; otherwise it opens the appointment. |
+
 ## Layout
 
 ```

@@ -330,7 +330,7 @@ const BookAppointmentDetailsBase = ({
               disabled={isCreating || isLoadingTokenCategories}
               data-shortcut-id="enter-action"
             >
-              {t("proceed_to_billing", { ns: "care_appointment_plug" })}
+              {t("proceed", { ns: "care_appointment_plug" })}
               <KeyboardShortcutBadge
                 shortcut={formatKeyboardShortcut("enter")}
                 className="ml-1"
@@ -438,7 +438,7 @@ const BookAppointmentDetailsBase = ({
                       !selectedSlotId || isCreating || isLoadingTokenCategories
                     }
                   >
-                    {t("proceed_to_billing", { ns: "care_appointment_plug" })}
+                    {t("proceed", { ns: "care_appointment_plug" })}
                   </Button>
                 </div>
               </>

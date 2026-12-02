@@ -12,8 +12,15 @@ import { PaymentReconciliationSheet } from "@/pages/Facility/billing/PaymentReco
 import { DispenseOrderViewFooter } from "@/pages/Facility/services/pharmacy/components/DispenseOrderViewFooter";
 import { defineComponentOverrides } from "@/lib/hostOverrides";
 import { PlugTypstPrintPreview } from "@/components/Print/TypstPrintPreview";
+import { AdmissionForm } from "@/components/Encounter/AdmissionForm";
 
 defineComponentOverrides({
+  AdmissionForm: {
+    component: AdmissionForm,
+    description:
+      "Admits in one atomic super batch, adds the encounter's extension fields " +
+      "(e.g. attender) and allows a ward instead of a bed.",
+  },
   TypstPrintPreview: {
     component: PlugTypstPrintPreview,
     description:

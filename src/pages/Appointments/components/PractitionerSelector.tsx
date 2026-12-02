@@ -67,12 +67,6 @@ interface Props {
   onSelect: (users: UserReadMinimal[]) => void;
   facilityId: string;
   multiple?: boolean;
-  defaultShowAllOrgs?: boolean;
-  usersResolver?: (options: {
-    facilityId: string;
-    organizationIds?: string[];
-    signal: AbortSignal;
-  }) => Promise<{ users: UserReadMinimal[] }>;
 }
 
 const MULTI_SELECT_SHOW_LIMIT = 5;
@@ -82,8 +76,6 @@ export const PractitionerSelector = ({
   selected,
   onSelect,
   multiple = true,
-  defaultShowAllOrgs = false,
-  usersResolver,
 }: Props) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -94,7 +86,7 @@ export const PractitionerSelector = ({
   const [currentOrganizationId, setCurrentOrganizationId] = useState<
     string | null
   >(null);
-  const [showAllOrgs, setShowAllOrgs] = useState(defaultShowAllOrgs);
+  const [showAllOrgs, setShowAllOrgs] = useState(false);
   const isMobile = useBreakpoints({ default: true, sm: false });
 
   // Fetch root organizations - default to user's departments only
@@ -127,14 +119,6 @@ export const PractitionerSelector = ({
     useQuery({
       queryKey: ["organizationUsers", facilityId, currentOrganizationId],
       queryFn: async ({ signal }) => {
-        if (usersResolver) {
-          return usersResolver({
-            facilityId,
-            organizationIds: [currentOrganizationId!],
-            signal,
-          });
-        }
-
         // Try availableUsers API with organization filter first
         try {
           const response = await query(
@@ -147,13 +131,15 @@ export const PractitionerSelector = ({
           return response;
         } catch (_error) {
           // Fallback to facilityOrganizationApi.listUsers if availableUsers doesn't support organization filter
-          const response = await query(facilityOrganizationApi.listUsers, {
-            pathParams: {
-              facilityId,
-              organizationId: currentOrganizationId!,
+          const response = await query.paginated(
+            facilityOrganizationApi.listUsers,
+            {
+              pathParams: {
+                facilityId,
+                organizationId: currentOrganizationId!,
+              },
             },
-            queryParams: { limit: 1000 },
-          })({ signal });
+          )({ signal });
           // Transform the response to match availableUsers format
           return {
             users: response.results.map((userRole) => userRole.user),
@@ -165,34 +151,17 @@ export const PractitionerSelector = ({
 
   // Fetch all practitioners for search functionality
   const { data: allPractitioners } = useQuery({
-    queryKey: [
-      "allPractitioners",
-      facilityId,
-      searchQuery,
-      showAllOrgs,
-      usersResolver ? "custom" : "schedulable",
-    ],
-    queryFn: ({ signal }) =>
-      usersResolver
-        ? usersResolver({
-            facilityId,
-            organizationIds: showAllOrgs
-              ? undefined
-              : organizations.map((org) => org.id),
-            signal,
-          })
-        : query(scheduleApi.appointments.availableUsers, {
-            pathParams: { facilityId },
-            queryParams: {
-              ...(showAllOrgs
-                ? {}
-                : {
-                    organization_ids: organizations
-                      .map((org) => org.id)
-                      .join(","),
-                  }),
-            },
-          })({ signal }),
+    queryKey: ["allPractitioners", facilityId, searchQuery, showAllOrgs],
+    queryFn: query(scheduleApi.appointments.availableUsers, {
+      pathParams: { facilityId },
+      queryParams: {
+        ...(showAllOrgs
+          ? {}
+          : {
+              organization_ids: organizations.map((org) => org.id).join(","),
+            }),
+      },
+    }),
     select: (data: { users: UserReadMinimal[] }) =>
       data.users.filter((user) =>
         formatName(user).toLowerCase().includes(searchQuery.toLowerCase()),
@@ -316,7 +285,7 @@ export const PractitionerSelector = ({
               resource_type: SchedulableResourceType.Practitioner,
               resource: selected[0],
             }}
-            className="size-6 rounded-full"
+            className="size-6 rounded-full after:rounded-full"
           />
           <span className="truncate">
             {formatScheduleResourceName({
@@ -415,7 +384,7 @@ export const PractitionerSelector = ({
                       <Avatar
                         imageUrl={user.profile_picture_url}
                         name={formatName(user, true)}
-                        className="size-6 rounded-full"
+                        className="size-6 rounded-full after:rounded-full"
                       />
                       <div className="flex flex-col min-w-0 flex-1">
                         <span
@@ -492,7 +461,7 @@ export const PractitionerSelector = ({
                         <Avatar
                           imageUrl={user.profile_picture_url}
                           name={formatName(user, true)}
-                          className="size-6 rounded-full"
+                          className="size-6 rounded-full after:rounded-full"
                         />
                         <div className="flex flex-col min-w-0 flex-1">
                           <span
@@ -656,7 +625,7 @@ export const PractitionerSelector = ({
                         <Avatar
                           imageUrl={user.profile_picture_url}
                           name={formatName(user, true)}
-                          className="size-8 rounded-full"
+                          className="size-8 rounded-full after:rounded-full"
                         />
                         <div className="flex flex-col min-w-0 flex-1">
                           <span
@@ -699,7 +668,7 @@ export const PractitionerSelector = ({
                       <Avatar
                         imageUrl={user.profile_picture_url}
                         name={formatName(user, true)}
-                        className="size-8 rounded-full cursor-pointer"
+                        className="size-8 rounded-full cursor-pointer after:rounded-full"
                       />
                     </TooltipTrigger>
                     <TooltipContent className="flex flex-col gap-0">

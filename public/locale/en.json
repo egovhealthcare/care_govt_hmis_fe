@@ -48,5 +48,6 @@
   "paid_so_far": "Paid so far",
   "advance_adjusted": "Advance adjusted",
   "admission_select_ward": "Select {{name}}",
-  "admission_change_location": "Change location"
+  "admission_change_location": "Change location",
+  "encounter_settings": "Encounter Settings"
 }

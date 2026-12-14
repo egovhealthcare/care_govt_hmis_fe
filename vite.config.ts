@@ -4,8 +4,26 @@ import path from "path";
 import react from "@vitejs/plugin-react-swc";
 import tailwindcss from "@tailwindcss/vite";
 
+const SRC_DIR = path.resolve(__dirname, "src");
+const I18NEXT_SHIM = path.resolve(__dirname, "src/lib/shims/i18next.ts");
+
 export default defineConfig({
   plugins: [
+    {
+      // The plug's own `import { t } from "i18next"` must use the host's
+      // translations (see the shim). Dependencies keep the real package.
+      name: "host-i18next",
+      enforce: "pre",
+      resolveId(source, importer) {
+        if (
+          source === "i18next" &&
+          importer?.startsWith(SRC_DIR) &&
+          importer !== I18NEXT_SHIM
+        ) {
+          return I18NEXT_SHIM;
+        }
+      },
+    },
     federation({
       name: "care_govt_hmis_fe",
       filename: "remoteEntry.js",

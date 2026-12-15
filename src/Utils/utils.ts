@@ -368,8 +368,8 @@ export const mergeAutocompleteOptions = (
 };
 
 export const readFileAsDataURL = async (file: File) => {
-  let result_base64 = await new Promise((resolve) => {
-    let fileReader = new FileReader();
+  const result_base64 = await new Promise((resolve) => {
+    const fileReader = new FileReader();
     fileReader.onload = () => resolve(fileReader.result);
     fileReader.readAsDataURL(file);
   });

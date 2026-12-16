@@ -85,7 +85,9 @@ const careConfig = {
   availableLocales: (env.REACT_ALLOWED_LOCALES || "")
     .split(",")
     .map((l: string) => l.trim()),
-  encounterClasses: (env.REACT_ALLOWED_ENCOUNTER_CLASSES?.split(",") ??
+  // The host's setting, so plug forms offer the classes the deployment allows.
+  encounterClasses: (coreEnv?.encounterClasses ??
+    env.REACT_ALLOWED_ENCOUNTER_CLASSES?.split(",") ??
     ENCOUNTER_CLASS) as NonEmptyArray<EncounterClass>,
 
   defaultEncounterType:
@@ -363,6 +365,20 @@ const careConfig = {
   maxFormDialogFavorites: env.REACT_MAX_FORM_DIALOG_FAVORITES
     ? parseInt(env.REACT_MAX_FORM_DIALOG_FAVORITES, 10)
     : 5,
+
+  pagination: {
+    limitOffset: {
+      /**
+       * The maximum limit allowed for pagination in limit-offset style
+       * pagination. This is a safeguard to prevent excessive data fetching if
+       * the frontend accidentally requests too much data. This should match the
+       * maximum limit enforced by the backend API for limit-offset pagination.
+       */
+      maxLimit:
+        coreEnv?.pagination?.limitOffset?.maxLimit ??
+        parseInt(env.REACT_PAGINATION_LIMIT_OFFSET_MAX_LIMIT || "200", 10),
+    },
+  },
 } as const;
 
 export default careConfig;

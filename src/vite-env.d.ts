@@ -5,5 +5,7 @@ interface Window {
   __CORE_ENV__?: {
     paymentLocationRequired?: boolean;
     defaultPaymentMethod?: string;
+    encounterClasses?: string[];
+    pagination?: { limitOffset?: { maxLimit?: number } };
   };
 }

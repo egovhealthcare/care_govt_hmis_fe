@@ -138,7 +138,7 @@ export default function EncounterExternalIdentifierSettings({
 
   return (
     <div className="mx-auto mt-8 w-full max-w-5xl space-y-3">
-      <h3>{t("encounter_settings")}</h3>
+      <h3>{t("encounter_settings", { ns: "care_appointment_plug" })}</h3>
       <div className="flex flex-col gap-6 rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">

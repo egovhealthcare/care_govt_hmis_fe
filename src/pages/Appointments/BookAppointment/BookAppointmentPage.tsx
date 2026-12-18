@@ -169,55 +169,53 @@ const BookAppointmentDetailsBase = ({
       ? selectedTokenCategory
       : (categories.find((c) => c.default)?.id ?? NO_TOKEN);
 
-  const { mutateAsync: bookAppointment, isPending: isCreating } = useMutation({
-    mutationFn: async (): Promise<Appointment> => {
-      const body = {
-        patient: patientId,
-        note: reason,
-        tags: selectedTags.map((tag) => ({ tag: tag.id })),
-      };
+  const createAppointment = async (): Promise<Appointment> => {
+    const body = {
+      patient: patientId,
+      note: reason,
+      tags: selectedTags.map((tag) => ({ tag: tag.id })),
+    };
 
-      if (tokenCategory === NO_TOKEN) {
-        return callApi(scheduleApi.slots.createAppointment, {
-          pathParams: { facilityId, slotId: selectedSlotId ?? "" },
-          body,
-        });
-      }
-
-      // Booking and token generation run as one atomic super batch.
-      const batch = await callApi(superBatchApi.execute, {
-        body: {
-          requests: [
-            {
-              reference_id: "appointment",
-              url: `/api/v1/facility/${facilityId}/slots/${selectedSlotId}/create_appointment/`,
-              method: "POST",
-              body,
-            },
-            {
-              reference_id: "token",
-              url: `/api/v1/facility/${facilityId}/appointments/{appointmentId}/generate_token/`,
-              method: "POST",
-              body: { category: tokenCategory },
-              replacements: [
-                {
-                  source_path: { reference_id: "appointment", path: "id" },
-                  value_path: {
-                    reference_id: "token",
-                    path: "appointmentId",
-                    type: BatchReplacementType.url,
-                  },
-                },
-              ],
-            },
-          ],
-        },
+    if (tokenCategory === NO_TOKEN) {
+      return callApi(scheduleApi.slots.createAppointment, {
+        pathParams: { facilityId, slotId: selectedSlotId ?? "" },
+        body,
       });
+    }
 
-      return batch.results.find((r) => r.reference_id === "appointment")
-        ?.data as Appointment;
-    },
-  });
+    // Booking and token generation run as one atomic super batch.
+    const batch = await callApi(superBatchApi.execute, {
+      body: {
+        requests: [
+          {
+            reference_id: "appointment",
+            url: `/api/v1/facility/${facilityId}/slots/${selectedSlotId}/create_appointment/`,
+            method: "POST",
+            body,
+          },
+          {
+            reference_id: "token",
+            url: `/api/v1/facility/${facilityId}/appointments/{appointmentId}/generate_token/`,
+            method: "POST",
+            body: { category: tokenCategory },
+            replacements: [
+              {
+                source_path: { reference_id: "appointment", path: "id" },
+                value_path: {
+                  reference_id: "token",
+                  path: "appointmentId",
+                  type: BatchReplacementType.url,
+                },
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    return batch.results.find((r) => r.reference_id === "appointment")
+      ?.data as Appointment;
+  };
 
   // Replaces the booking form's history entry: going back from the
   // appointment must not return to the form of a booking that is done.
@@ -230,40 +228,49 @@ const BookAppointmentDetailsBase = ({
     });
   };
 
-  /** Books the appointment, then runs the plug's auto-invoice flow. */
-  const handleProceedToBilling = async () => {
-    if (!selectedResource || !selectedSlotId) return;
-    const data = await bookAppointment();
-    toast.success(t("appointment_created_successfully"));
-    onSuccess?.();
+  /**
+   * Books the appointment, then runs the plug's auto-invoice flow. Both run
+   * in one mutation, so `isPending` keeps Proceed disabled until the page
+   * navigates away.
+   */
+  const { mutate: proceedToBilling, isPending } = useMutation({
+    mutationFn: async () => {
+      const appointment = await createAppointment();
+      const inputs = {
+        facilityId,
+        patientId,
+        appointmentId: appointment.id,
+        isPayment: true,
+      };
 
-    const inputs = {
-      facilityId,
-      patientId,
-      appointmentId: data.id,
-      isPayment: true,
-    };
+      // The appointment is booked by now, so a failed invoice falls back to
+      // the appointment page. Failing the mutation would enable Proceed again
+      // for a second booking.
+      const invoiceId = await runInvoiceFlow(inputs).catch((err) => {
+        if (err instanceof InvoiceIssueError) {
+          toast.error(
+            t("invoice_creation_failed", { ns: "care_appointment_plug" }),
+          );
+        }
+        console.error(
+          "[care_appointment_plug] invoice flow failed; falling back",
+          err,
+        );
+        return null;
+      });
 
-    try {
-      const invoiceId = await runInvoiceFlow(inputs);
+      return { inputs, invoiceId };
+    },
+    onSuccess: ({ inputs, invoiceId }) => {
+      toast.success(t("appointment_created_successfully"));
+      onSuccess?.();
       if (invoiceId) {
         navigateToInvoice(inputs, invoiceId);
-        return;
+      } else {
+        goToAppointmentView(inputs.appointmentId);
       }
-    } catch (err) {
-      if (err instanceof InvoiceIssueError) {
-        toast.error(
-          t("invoice_creation_failed", { ns: "care_appointment_plug" }),
-        );
-      }
-      console.error(
-        "[care_appointment_plug] invoice flow failed; falling back",
-        err,
-      );
-    }
-
-    goToAppointmentView(data.id);
-  };
+    },
+  });
 
   const handleIsOpen = (open: boolean) => {
     setIsOpen(open);
@@ -316,6 +323,7 @@ const BookAppointmentDetailsBase = ({
               variant="outline"
               size="sm"
               type="button"
+              disabled={isPending}
               onClick={() => {
                 setSelectedSlotId(undefined);
               }}
@@ -326,14 +334,14 @@ const BookAppointmentDetailsBase = ({
               value={tokenCategory ?? NO_TOKEN}
               onValueChange={setSelectedTokenCategory}
               categories={categories}
-              disabled={isLoadingTokenCategories || isCreating}
+              disabled={isLoadingTokenCategories || isPending}
             />
             <Button
               variant="primary"
               size="sm"
-              onClick={handleProceedToBilling}
+              onClick={() => proceedToBilling()}
               type="submit"
-              disabled={isCreating || isLoadingTokenCategories}
+              disabled={isPending || isLoadingTokenCategories}
               data-shortcut-id="enter-action"
             >
               {t("proceed", { ns: "care_appointment_plug" })}
@@ -425,12 +433,13 @@ const BookAppointmentDetailsBase = ({
                   value={tokenCategory ?? NO_TOKEN}
                   onValueChange={setSelectedTokenCategory}
                   categories={categories}
-                  disabled={isLoadingTokenCategories || isCreating}
+                  disabled={isLoadingTokenCategories || isPending}
                 />
                 <div className="flex flex-row items-center gap-2 sm:hidden">
                   <Button
                     variant="outline"
                     className="min-w-0 flex-auto"
+                    disabled={isPending}
                     onClick={() => {
                       setCurrentStep(1);
                       setSelectedSlotId(undefined);
@@ -443,9 +452,9 @@ const BookAppointmentDetailsBase = ({
                     variant="primary"
                     className="min-w-0 flex-auto"
                     data-shortcut-id="enter-action"
-                    onClick={handleProceedToBilling}
+                    onClick={() => proceedToBilling()}
                     disabled={
-                      !selectedSlotId || isCreating || isLoadingTokenCategories
+                      !selectedSlotId || isPending || isLoadingTokenCategories
                     }
                   >
                     {t("proceed", { ns: "care_appointment_plug" })}

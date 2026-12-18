@@ -373,7 +373,7 @@ export function PaymentReconciliationSheet({
       onError: () => toast.error(t("failed_to_mark_invoice_as_balanced")),
     });
 
-  const { mutate: submitPayment, isPending } = useMutation({
+  const { mutateAsync: submitPayment } = useMutation({
     mutationFn: mutate(paymentReconciliationApi.createPaymentReconciliation, {
       pathParams: { facilityId },
     }),
@@ -427,8 +427,10 @@ export function PaymentReconciliationSheet({
     },
   });
 
+  // Awaiting the request keeps `formState.isSubmitting` true from the click,
+  // through validation, until the payment is recorded or fails.
   const handleSubmit = form.handleSubmit(
-    (data) => {
+    async (data) => {
       const { extensions: formExtensions, ...restData } = data;
       const cleanedExtensions = extensions.prepareForSubmit(
         formExtensions as NamespacedExtensionData,
@@ -441,7 +443,8 @@ export function PaymentReconciliationSheet({
         location: restData.location,
         extensions: cleanedExtensions,
       };
-      submitPayment(submissionData);
+      // `onError` already shows the error.
+      await submitPayment(submissionData).catch(() => {});
     },
     () => {
       requestAnimationFrame(() => {
@@ -949,7 +952,11 @@ export function PaymentReconciliationSheet({
 
                     <Button
                       type="submit"
-                      disabled={isPending || isBalancing || isExtensionsLoading}
+                      disabled={
+                        form.formState.isSubmitting ||
+                        isBalancing ||
+                        isExtensionsLoading
+                      }
                       data-shortcut-id="submit-action"
                       aria-label={
                         isCreditNote
@@ -957,7 +964,7 @@ export function PaymentReconciliationSheet({
                           : t("record_payment")
                       }
                     >
-                      {isPending || isBalancing ? (
+                      {form.formState.isSubmitting || isBalancing ? (
                         <>
                           <CareIcon
                             icon="l-spinner"

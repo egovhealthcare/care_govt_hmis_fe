@@ -11,8 +11,10 @@
  *
  * Returns the invoice id on success, or `null` when there is nothing to bill
  * (no charge items, no open account, or any soft failure). Callers should
- * fall back to the host's default post-create UX in the `null` case.
+ * fall back to the host's default post-create UX in the `null` case, and
+ * open the invoice with `navigateToInvoice` otherwise.
  */
+import { navigate } from "@/lib/router/navigate";
 import { AccountBase } from "@/types/billing/account/Account";
 import { ChargeItemRead } from "@/types/billing/chargeItem/chargeItem";
 import { InvoiceRead, InvoiceStatus } from "@/types/billing/invoice/invoice";
@@ -176,18 +178,46 @@ export async function runInvoiceFlow(
   return createAndIssueInvoice(inputs.facilityId, accountId, chargeItemIds);
 }
 
+/** The appointment's detail page: the `sourceUrl` of its invoice. */
+function buildAppointmentUrl({
+  facilityId,
+  patientId,
+  appointmentId,
+}: InvoiceFlowInputs): string {
+  return `/facility/${facilityId}/patient/${patientId}/appointments/${appointmentId}`;
+}
+
 /**
  * Build the URL the user should land on after a successful invoice creation.
- * The `payment=open` flag and `sourceUrl` are consumed by the host's billing
- * page to open the payment sheet and offer a "back to appointment" link.
+ * The `/pay` suffix opens the host's payment sheet, and `sourceUrl` makes the
+ * host's billing page offer a "back to appointment" button.
  */
 export function buildInvoiceUrl(
-  { facilityId, patientId, appointmentId, isPayment }: InvoiceFlowInputs,
+  inputs: InvoiceFlowInputs,
   invoiceId: string,
 ): string {
-  const sourceUrl = `/facility/${facilityId}/patient/${patientId}/appointments/${appointmentId}`;
+  const { facilityId, isPayment } = inputs;
   return (
     `/facility/${facilityId}/billing/invoices/${invoiceId}` +
-    `${isPayment && "/pay"}?sourceUrl=${encodeURIComponent(sourceUrl)}`
+    `${isPayment ? "/pay" : ""}` +
+    `?sourceUrl=${encodeURIComponent(buildAppointmentUrl(inputs))}`
   );
+}
+
+/**
+ * Leaves the booking page for the new invoice.
+ *
+ * The host's "back to appointment" button on the invoice page goes back in
+ * history, and uses `sourceUrl` only when there is no previous entry. So the
+ * booking page's history entry is first replaced with the appointment's
+ * detail page, then the invoice is pushed: history reads
+ * `… → appointment → invoice`, and going back from the invoice lands on the
+ * appointment, never on the booking form of an appointment already booked.
+ */
+export function navigateToInvoice(
+  inputs: InvoiceFlowInputs,
+  invoiceId: string,
+) {
+  navigate({ href: buildAppointmentUrl(inputs), replace: true });
+  navigate({ href: buildInvoiceUrl(inputs, invoiceId) });
 }

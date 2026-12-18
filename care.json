@@ -1,7 +1,7 @@
 {
   "id": "care_govt_hmis_fe",
   "name": "CARE Govt HMIS",
-  "description": "Billing and admission workflows for government hospitals. Invoice appointments when they are booked, collect payments against the patient's account, admit inpatients with an IP number, and print invoices with service details.",
+  "description": "Billing and pharmacy workflows for government hospitals. Invoice appointments when they are booked, collect payments against the patient's account, number inpatient encounters with an IP number, and print invoices with service details.",
   "publisher": "egovhealthcare",
   "license": "MIT",
   "categories": ["billing", "appointments", "inpatient"],

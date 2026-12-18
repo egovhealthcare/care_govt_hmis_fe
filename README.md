@@ -1,116 +1,43 @@
-# care_appointment_plug
+# CARE Govt HMIS
 
-> A CARE plug that auto-issues an invoice and opens the payment sheet when
-> an appointment with linked **charge items** is confirmed.
+Billing, admission and pharmacy workflows for government hospitals running CARE. CARE Govt HMIS connects the front desk, the billing counter and the wards. An appointment's charges are invoiced as soon as it is booked, and payments are collected against the patient's account. Inpatients are admitted with a new account in one step, and invoices print with the details the hospital needs.
 
-When the user confirms an appointment, the plug replaces care_fe's
-`BookAppointmentDetails` component with its own `BookAppointmentDetails` component. The clone wraps the
-same booking UI, then on a successful `createAppointment`:
+This is the version for CARE 3.0. For CARE 3.1 and later, see the [`care-3.1` version](https://github.com/egovhealthcare/care_govt_hmis_fe/tree/care-3.1).
 
-1. Lists charge items linked to the new appointment.
-2. Finds an active, billable account for the patient.
-3. Creates a draft invoice and immediately moves it to `issued`.
-4. Navigates to the invoice page with the payment sheet auto-opened.
+## What you can do
 
-If the appointment has no charge items or the patient has no open account,
-the plug falls through to care_fe's default post-create navigation.
+- **Book appointments with or without a token.** Book from the patient's page and pick one of the facility's token categories, or book without a token. The facility's default token category is preselected.
+- **Bill at the time of booking.** When an appointment has charges, **Proceed to Billing** creates and issues the invoice and opens the payment sheet. Without charges or an open account, CARE simply opens the appointment.
+- **Collect payments against the account.** The payment sheet shows the amount due after the patient's advance payments are adjusted, and records payments for appointments. A payment location is required by default, and a default payment method can be preselected.
+- **Admit in one step.** **Admit Patient** on the patient's home page creates the inpatient encounter with its location, departments and care team. An admission can be In progress, Planned or On hold. It closes the patient's previous open account and opens a new one for the stay, then shows that account.
+- **Number encounters your way.** Encounters get an identifier in the facility's own format, for example `IP-FAC01-2026-000123`, built from the facility code, the date, a running sequence and the encounter class. Inpatient invoices print it as the IP number.
+- **Print invoices with service details.** Each charge on an invoice shows where it came from and its category. Inpatient invoices also show the IP number.
+- **Complete dispenses with nothing due.** The pharmacy can complete a dispense once its invoice has no amount due, not only when the invoice is balanced.
 
-## How it works
+## Good to know
 
-This plug uses care_fe's **component override registry**
-(`src/lib/override/` in care_fe). The bridge `window.__careOverrides` is
-installed by care_fe at bootstrap; the plug calls
-`addComponent("BookAppointmentDetails", { component, condition })` to
-register its fork.
-
-The fork is scoped by `condition.custom` to the two care_fe routes that mount
-`BookAppointmentSheet`:
-
-- `PatientHome` → `/facility/:facilityId/patients/home`
-- `PatientProfile` → `/patient/:id[/:tab]` and
-  `/facility/:facilityId/patient/:id[/:tab]`
-
-Anywhere else (including future consumers of `BookAppointmentDetails`),
-the override is skipped and the core's base component renders.
-
-## Layout
-
-```
-src/
-├── componentOverrides.ts                    # one-line registration: which key → which component
-├── manifest.tsx                             # plug manifest; imports componentOverrides as a side-effect
-├── lib/
-│   ├── hostOverrides.ts                     # typed wrapper around window.__careOverrides (copy-paste-ready for new plugs)
-│   └── invoiceFlow.ts                       # the business logic: list → find account → create → issue
-├── pages/Appointments/BookAppointment/
-│   └── BookAppointmentDetails.tsx           # fork of care_fe component; calls runInvoiceFlow on success
-├── types/billing/                           # cloned care_fe types (account, chargeItem, invoice, …)
-└── Utils/request/                           # cloned care_fe request layer (query, mutate, errorHandler)
-```
-
-Only two files contain plug-specific logic: `componentOverrides.ts` (the
-intent) and `lib/invoiceFlow.ts` (the behaviour). Everything else is either
-the forked component, the typed bridge to care_fe, or cloned care_fe
-modules.
+- Booking with a token, admitting a patient and billing an appointment are each saved as a single step. If any part fails, none of it is saved.
+- Billing at booking needs both charges linked to the appointment and an open account for the patient.
+- Admission needs a location and at least one department.
 
 ## Getting started
 
-```bash
-npm install
-npm run dev          # vite preview + vite build --watch on :4173
-```
+This version needs CARE 3.0.
 
-Run CARE locally (see care_fe repo) with this plug cloned into care_fe's
-`apps/` folder. care_fe's vite config picks it up automatically.
+1. A CARE superuser opens **Apps**, adds a configuration with the slug `care_govt_hmis_fe` and this meta, and reloads CARE:
 
-## Writing a new plug
+   ```json
+   {
+     "url": "https://care-3-0.care-govt-hmis.pages.dev/assets/remoteEntry.js",
+     "name": "care_govt_hmis_fe",
+     "plug": "care_govt_hmis_fe"
+   }
+   ```
 
-Use this repo as a reference. The minimum set of files a new plug needs:
+2. CARE must allow the plugin to replace these screens. Add `PrintInvoice`, `BookAppointmentDetails`, `PaymentReconciliationSheet` and `DispenseOrderViewFooter` to CARE's `REACT_MFE_REGISTERED_COMPONENTS` setting.
+3. The CARE server needs the `care_super_batch_be` plugin and the encounter identifiers service.
+4. Set the identifier format on the facility's **Encounter Identifier Settings** page.
 
-1. `src/lib/hostOverrides.ts` — copy verbatim. Plug-agnostic.
-2. `src/componentOverrides.ts` — replace the map with your own
-   `{ key: { component, condition? } }` entries.
-3. `src/Utils/request/` — copy verbatim if your override calls care_fe APIs.
-4. The forked component(s) themselves, plus any business helpers.
-5. `manifest.tsx` and `vite.config.ts` federation/manifest plumbing.
+---
 
-### Scoping an override
-
-Every entry accepts an optional `condition`. care_fe evaluates it on
-every navigation; the override only applies when the condition passes.
-
-```ts
-defineComponentOverrides({
-  MyComponent: {
-    component: MyFork,
-    condition: {
-      // URL match — uses care_fe's OverrideContext.route (= usePath())
-      custom: ({ route }) => route?.startsWith("/facility/") ?? false,
-
-      // Other supported fields (all optional, all AND-ed):
-      // page: "facility" | ["facility", "patient"],
-      // userRole: "doctor",
-      // facilityType: "hospital",
-      // stackPath: ["ParentComponent", "MyComponent"],   // requires ancestors to be register()-wrapped in care_fe
-    },
-  },
-});
-```
-
-Omit `condition` to override globally.
-
-### Falling through to care_fe's base
-
-Override components receive care_fe's original implementation as
-`props.__base`. Use it when your override should only kick in for some
-prop shapes:
-
-```tsx
-export function MyFork({
-  __base,
-  ...props
-}: Props & { __base?: ComponentType }) {
-  if (!shouldFork(props) && __base) return <__base {...props} />;
-  return <MyImpl {...props} />;
-}
-```
+For developers and administrators: [DEVELOPMENT.md](https://github.com/egovhealthcare/care_govt_hmis_fe/blob/care-3.0/DEVELOPMENT.md) covers how the plugin works and development. Licensed under MIT.

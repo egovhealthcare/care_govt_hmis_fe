@@ -1,0 +1,179 @@
+# Developing care_govt_hmis_fe
+
+This guide is for developers and administrators. For what the plugin does in CARE, see [README.md](README.md).
+
+## Branches
+
+Each branch supports a line of CARE releases:
+
+- `care-3.0`: CARE 3.0.
+- `care-3.1`: CARE 3.1 and later.
+- `develop`, the default branch, always matches the newest version branch, now `care-3.1`. Push changes to both: `git push origin care-3.1 care-3.1:develop`.
+
+This is the `care-3.1` branch, for CARE 3.1 and later. Fixes for the other line go to `care-3.0`.
+
+`care.json` at the root describes the plugin for the CARE app store. Cloudflare Pages builds every branch: `care-3.0` at `https://care-3-0.care-govt-hmis.pages.dev`, and `care-3.1` at `https://care-3-1.care-govt-hmis.pages.dev`. Each branch's `care.json` points `frontend.url` at its own build. The README is the app store's product page, so keep every link in it absolute.
+
+## What the plugin changes in CARE
+
+When the user confirms an appointment, the plug replaces care_fe's
+`BookAppointmentDetails` component with its own `BookAppointmentDetails` component. The clone wraps the
+same booking UI, then on a successful `createAppointment`:
+
+1. Lists charge items linked to the new appointment.
+2. Finds an active, billable account for the patient.
+3. Creates a draft invoice and immediately moves it to `issued`.
+4. Navigates to the invoice page with the payment sheet auto-opened.
+
+If the appointment has no charge items or the patient has no open account,
+the plug falls through to care_fe's default post-create navigation.
+
+## How it works
+
+This plug uses care_fe's **component override registry**
+(`src/lib/override/` in care_fe). The bridge `window.__careOverrides` is
+installed by care_fe at bootstrap; the plug calls
+`addComponent("BookAppointmentDetails", { component, condition })` to
+register its fork.
+
+The fork is scoped by `condition.custom` to the two care_fe routes that mount
+`BookAppointmentSheet`:
+
+- `PatientHome` → `/facility/:facilityId/patients/home`
+- `PatientProfile` → `/patient/:id[/:tab]` and
+  `/facility/:facilityId/patient/:id[/:tab]`
+
+Anywhere else (including future consumers of `BookAppointmentDetails`),
+the override is skipped and the core's base component renders.
+
+### Prints
+
+care_fe compiles prints to PDF with Typst, and every print renders its
+`TypstPrintPreview`. The plug overrides that one component
+(`src/components/Print/TypstPrintPreview.tsx`). Based on the `template` prop, it
+adjusts the print's `content` and then renders care_fe's component, so
+the plug ships no Typst and no print layouts of its own. Templates without
+a wrapper print unchanged. If content doesn't have the expected shape, the
+print falls back to care_fe's content.
+
+- `invoice`: adds each charge item's origin and category to its subtitle,
+  and adds the IP number when the account's primary encounter is inpatient.
+
+The host must allow the override: add `TypstPrintPreview` to care_fe's
+`REACT_MFE_REGISTERED_COMPONENTS`.
+
+## Configuration
+
+Everything the plug does that a deployment can switch or tune. Host settings
+are read from care_fe's config (`window.__CORE_ENV__`), so they are set on the
+host, not on the plug.
+
+### Host (care_fe) environment
+
+| Setting                                                   | Effect in the plug                                                                                                                                                                                                                                  |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REACT_MFE_REGISTERED_COMPONENTS`                         | Must list the overridden components the host does not register itself: `TypstPrintPreview,BookAppointmentDetails,DispenseOrderViewFooter` (`PaymentReconciliationSheet` is registered by care_fe). A missing name silently shows care_fe's version. |
+| `REACT_PAYMENT_LOCATION_REQUIRED` (default `true`)        | Payment sheet: the payment location is required.                                                                                                                                                                                                    |
+| `REACT_DEFAULT_PAYMENT_METHOD`                            | Payment sheet: the preselected payment method.                                                                                                                                                                                                      |
+| `REACT_PAGINATION_LIMIT_OFFSET_MAX_LIMIT` (default `200`) | Page size for the plug's "fetch all pages" queries.                                                                                                                                                                                                 |
+
+### Backend extensions (care_state_hmis)
+
+Extension fields follow their JSON schema: fields in its `required` list,
+or required by an `if`/`then` rule, are required in the form, and `x-ui.contexts` / `x-ui.render_blacklist` decide
+where a field shows.
+
+| Extension                         | Effect in the plug                                                                           |
+| --------------------------------- | -------------------------------------------------------------------------------------------- |
+| Payment reconciliation extensions | Shown in the payment sheet (no context filter). Required fields block recording the payment. |
+
+### Backend plugs and facility data
+
+| Source                                                                | Effect in the plug                                                                                                                             |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `care_super_batch_be`                                                 | Required. Booking with a token and the appointment invoice run as one atomic request each.                                                     |
+| Encounter identifiers service (`/api/encounter_identifiers/...`)      | Required for the encounter identifier settings page. The generated identifier is the IP number on the invoice print (inpatient accounts only). |
+| Token categories (facility, per resource type)                        | Booking offers "book with token" for each; the category marked default is preselected, otherwise "without token".                              |
+| Charge items linked to an appointment, and the patient's open account | "Proceed to billing" issues an invoice only when both exist; otherwise it opens the appointment.                                               |
+
+## Layout
+
+```
+src/
+├── componentOverrides.ts                    # one-line registration: which key → which component
+├── manifest.tsx                             # plug manifest; imports componentOverrides as a side-effect
+├── lib/
+│   ├── hostOverrides.ts                     # typed wrapper around window.__careOverrides (copy-paste-ready for new plugs)
+│   └── invoiceFlow.ts                       # the business logic: list → find account → create → issue
+├── pages/Appointments/BookAppointment/
+│   └── BookAppointmentDetails.tsx           # fork of care_fe component; calls runInvoiceFlow on success
+├── types/billing/                           # cloned care_fe types (account, chargeItem, invoice, …)
+└── Utils/request/                           # cloned care_fe request layer (query, mutate, errorHandler)
+```
+
+Only two files contain plug-specific logic: `componentOverrides.ts` (the
+intent) and `lib/invoiceFlow.ts` (the behaviour). Everything else is either
+the forked component, the typed bridge to care_fe, or cloned care_fe
+modules.
+
+## Getting started
+
+```bash
+npm install
+npm run dev          # vite preview + vite build --watch on :4173
+```
+
+Run CARE locally (see care_fe repo) with this plug cloned into care_fe's
+`apps/` folder. care_fe's vite config picks it up automatically.
+
+## Writing a new plug
+
+Use this repo as a reference. The minimum set of files a new plug needs:
+
+1. `src/lib/hostOverrides.ts` — copy verbatim. Plug-agnostic.
+2. `src/componentOverrides.ts` — replace the map with your own
+   `{ key: { component, condition? } }` entries.
+3. `src/Utils/request/` — copy verbatim if your override calls care_fe APIs.
+4. The forked component(s) themselves, plus any business helpers.
+5. `manifest.tsx` and `vite.config.ts` federation/manifest plumbing.
+
+### Scoping an override
+
+Every entry accepts an optional `condition`. care_fe evaluates it on
+every navigation; the override only applies when the condition passes.
+
+```ts
+defineComponentOverrides({
+  MyComponent: {
+    component: MyFork,
+    condition: {
+      // URL match — uses care_fe's OverrideContext.route (= usePath())
+      custom: ({ route }) => route?.startsWith("/facility/") ?? false,
+
+      // Other supported fields (all optional, all AND-ed):
+      // page: "facility" | ["facility", "patient"],
+      // userRole: "doctor",
+      // facilityType: "hospital",
+      // stackPath: ["ParentComponent", "MyComponent"],   // requires ancestors to be register()-wrapped in care_fe
+    },
+  },
+});
+```
+
+Omit `condition` to override globally.
+
+### Falling through to care_fe's base
+
+Override components receive care_fe's original implementation as
+`props.__base`. Use it when your override should only kick in for some
+prop shapes:
+
+```tsx
+export function MyFork({
+  __base,
+  ...props
+}: Props & { __base?: ComponentType }) {
+  if (!shouldFork(props) && __base) return <__base {...props} />;
+  return <MyImpl {...props} />;
+}
+```

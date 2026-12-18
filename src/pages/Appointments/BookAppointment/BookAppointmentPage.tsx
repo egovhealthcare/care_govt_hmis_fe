@@ -272,7 +272,9 @@ const BookAppointmentDetailsBase = ({
   return (
     <div className="w-full">
       <div className="flex flex-row justify-center gap-4">
-        <div className="flex w-114 flex-col gap-8 rounded-lg bg-white p-4 shadow">
+        {/* The calendar beside it squeezes this card. From lg, keep it wide
+            enough for the note's toolbar to wrap onto two rows, not three. */}
+        <div className="flex w-114 flex-col gap-8 rounded-lg bg-white p-4 shadow lg:min-w-xs">
           <AppointmentFormSection
             facilityId={facilityId}
             selectedTags={selectedTags}

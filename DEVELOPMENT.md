@@ -8,11 +8,11 @@ Each branch supports a line of CARE releases:
 
 - `care-3.0`: CARE 3.0.
 - `care-3.1`: CARE 3.1 and later.
-- `develop`, the default branch, always matches the newest version branch, now `care-3.1`. Push changes to both: `git push origin care-3.1 care-3.1:develop`.
+- `main`, the default branch, always has the same commits as the newest version branch, now `care-3.1`. Open pull requests against `main`. After one merges, fast-forward the version branch with `git push origin origin/main:care-3.1`. Don't squash-merge between `main` and `care-3.1`: a squash merge copies the changes but not the history, so every later sync conflicts.
 
 This is the `care-3.0` branch, for CARE 3.0. Fixes for the other line go to `care-3.1`.
 
-`care.json` at the root describes the plugin for the CARE app store. Cloudflare Pages builds every branch: `care-3.0` at `https://care-3-0.care-govt-hmis.pages.dev`, and `care-3.1` at `https://care-3-1.care-govt-hmis.pages.dev`. Each branch's `care.json` points `frontend.url` at its own build. The README is the app store's product page, so keep every link in it absolute.
+`care.json` at the root describes the plugin for the CARE app store. Cloudflare Pages builds every branch: `care-3.0` at `https://care-3-0.care-govt-hmis.pages.dev`, `care-3.1` at `https://care-3-1.care-govt-hmis.pages.dev`, and `main`, Cloudflare's production branch, at `https://care-govt-hmis.pages.dev`. CARE 3.0 hospitals must load the `care-3-0` build, not the production one. Each version branch's `care.json` points `frontend.url` at its own build. The README is the app store's product page, so keep every link in it absolute.
 
 ## What the plugin changes in CARE
 

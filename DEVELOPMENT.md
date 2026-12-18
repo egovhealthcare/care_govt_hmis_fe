@@ -85,16 +85,19 @@ The host must allow the override: add `AdmissionForm` to
 ### Questionnaire actions
 
 The backend's `questionnaire_actions` plug (in `care_state_hmis`) adds actions
-to Questionnaire Studio's "Then" list. CARE runs them when a form is submitted
-and returns their results in the response's `_actions`
+to Questionnaire Studio's "Then" list, and its redirects also to
+**Encounters** configurations on the admin Actions page. CARE runs them when a form is
+submitted or an encounter is created, and the responses carry their results
+in `_actions`
 (`{slug, instruction_type, results}`), but its frontend only toasts
 `results.message`. This plug does in the browser what the results
 of those actions ask for: one **handler** per action in
 `src/lib/questionnaireActions/handlers/`.
 
-| Action   | Slug       | What the handler does                                                                                                                                                 |
-| -------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Redirect | `redirect` | Opens the destination the backend resolved: a questionnaire's fill page, a report, or a patient or encounter tab (`handlers/redirect.ts` maps each to its CARE route) |
+| Action                    | Slug                        | What the handler does                                                                                                                      |
+| ------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Redirect to questionnaire | `redirect_to_questionnaire` | Opens the questionnaire the backend resolved on CARE's fill page, for the encounter or the patient (`handlers/redirectToQuestionnaire.ts`) |
+| Redirect to path          | `redirect_to_path`          | Opens the CARE path the backend filled in, as is, and only if it is a CARE path (`handlers/redirectToPath.ts`)                             |
 
 How it works:
 
@@ -148,7 +151,7 @@ actions that change server data or only show a message need nothing here):
    ```
 
 2. List it in `HANDLERS` in `src/lib/questionnaireActions/handlers/index.ts`.
-3. Test it next to the handler (see `redirect.test.ts`), and run `npm test`.
+3. Test it next to the handler (see `redirectToPath.test.ts`), and run `npm test`.
 
 `results` comes from the server: check its shape, and accept only UUIDs
 (`isUuid`) for anything you put in a URL.

@@ -1,4 +1,5 @@
-import { redirectHandler } from "@/lib/questionnaireActions/handlers/redirect";
+import { redirectToPathHandler } from "@/lib/questionnaireActions/handlers/redirectToPath";
+import { redirectToQuestionnaireHandler } from "@/lib/questionnaireActions/handlers/redirectToQuestionnaire";
 import type { OutcomeHandler } from "@/lib/questionnaireActions/handlers/types";
 
 /**
@@ -12,4 +13,7 @@ import type { OutcomeHandler } from "@/lib/questionnaireActions/handlers/types";
  * `OutcomeHandler` whose `slug` is the backend instruction's slug, and list
  * it here. See README.md ("Questionnaire actions").
  */
-export const HANDLERS: OutcomeHandler[] = [redirectHandler];
+export const HANDLERS: OutcomeHandler[] = [
+  redirectToQuestionnaireHandler,
+  redirectToPathHandler,
+];

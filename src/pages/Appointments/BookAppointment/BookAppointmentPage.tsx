@@ -17,8 +17,8 @@ import {
 } from "@/components/ui/select";
 
 import {
-  buildInvoiceUrl,
   InvoiceIssueError,
+  navigateToInvoice,
   runInvoiceFlow,
 } from "@/lib/invoiceFlow";
 import { navigate } from "@/lib/router/navigate";
@@ -218,11 +218,14 @@ const BookAppointmentDetailsBase = ({
     },
   });
 
+  // Replaces the booking form's history entry: going back from the
+  // appointment must not return to the form of a booking that is done.
   const goToAppointmentView = (appointmentId: string) => {
     navigate({
       to: "/facility/$facilityId/patient/$patientId/appointments/$appointmentId",
       params: { facilityId, patientId, appointmentId },
       search: { showSuccess: "true" },
+      replace: true,
     });
   };
 
@@ -243,7 +246,7 @@ const BookAppointmentDetailsBase = ({
     try {
       const invoiceId = await runInvoiceFlow(inputs);
       if (invoiceId) {
-        navigate({ href: buildInvoiceUrl(inputs, invoiceId) });
+        navigateToInvoice(inputs, invoiceId);
         return;
       }
     } catch (err) {

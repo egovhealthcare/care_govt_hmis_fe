@@ -18,6 +18,7 @@ import {
   type OverlayContentEvents,
   type RenderProp,
 } from "@/components/ui/overlay-compat";
+import { PLUG_ROOT_CLASS } from "@/lib/plug-root";
 import { cn } from "@/lib/utils";
 
 // ---------------------------------------------------------------------------
@@ -195,7 +196,14 @@ function DrawerTrigger({
 // DrawerPortal
 // ---------------------------------------------------------------------------
 function DrawerPortal({ ...props }: DrawerPrimitive.Portal.Props) {
-  return <DrawerPrimitive.Portal data-slot="drawer-portal" {...props} />;
+  return (
+    <DrawerPrimitive.Portal
+      data-slot="drawer-portal"
+      // Plugin adaptation: scope the plug's stylesheet (src/lib/plug-root.tsx).
+      className={PLUG_ROOT_CLASS}
+      {...props}
+    />
+  );
 }
 
 // ---------------------------------------------------------------------------

@@ -11,6 +11,7 @@ import {
   type RenderProp,
   resolveAsChild,
 } from "@/components/ui/overlay-compat";
+import { PLUG_ROOT_CLASS } from "@/lib/plug-root";
 import { cn } from "@/lib/utils";
 
 const TooltipDelayContext = React.createContext<{
@@ -116,7 +117,10 @@ function TooltipContent({
     "align" | "alignOffset" | "side" | "sideOffset"
   >) {
   return (
-    <TooltipPrimitive.Portal>
+    <TooltipPrimitive.Portal
+      // Plugin adaptation: scope the plug's stylesheet (src/lib/plug-root.tsx).
+      className={PLUG_ROOT_CLASS}
+    >
       <TooltipPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}

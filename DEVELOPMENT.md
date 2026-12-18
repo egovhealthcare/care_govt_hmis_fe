@@ -16,35 +16,90 @@ This is the `care-3.1` branch, for CARE 3.1 and later. Fixes for the other line 
 
 ## What the plugin changes in CARE
 
-When the user confirms an appointment, the plug replaces care_fe's
-`BookAppointmentDetails` component with its own `BookAppointmentDetails` component. The clone wraps the
-same booking UI, then on a successful `createAppointment`:
+The plugin adds two pages, two links and five replacements of CARE
+components. It declares all of them in its manifest (`src/manifest.tsx`), so
+CARE lists them on the app's page under Apps.
+
+| Kind        | Name                                                        | What it does                                                                                      |
+| ----------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Page        | `/facility/:facilityId/patient/:patientId/book-appointment` | Books an appointment, with or without a token, and bills it (see [Booking](#booking)).            |
+| Page        | `/facility/:facilityId/settings/encounter`                  | Encounter identifier settings.                                                                    |
+| Component   | `FacilityHomeActions`                                       | Links the facility's configuration menu to the encounter identifier settings.                     |
+| Component   | `PatientInfoCardActions`                                    | An "Edit profile" link on the patient card.                                                       |
+| Replacement | `BookAppointmentDetails`                                    | Opens the plugin's booking page instead of CARE's booking sheet.                                  |
+| Replacement | `PaymentReconciliationSheet`                                | The payment sheet: amount due after advance payments, payment location, extension fields.         |
+| Replacement | `AdmissionForm`                                             | See [Admission](#admission).                                                                      |
+| Replacement | `TypstPrintPreview`                                         | See [Prints](#prints).                                                                            |
+| Replacement | `DispenseOrderViewFooter`                                   | Lets the pharmacy complete a dispense when its invoice has no amount due, not only when balanced. |
+
+### Booking
+
+CARE's patient pages open `BookAppointmentSheet`, which renders
+`BookAppointmentDetails`. The replacement
+(`src/pages/Appointments/BookAppointment/BookAppointmentDetails.tsx`) opens
+the plugin's booking page instead
+(`src/pages/Appointments/BookAppointment/BookAppointmentPage.tsx`). There, the
+user picks a resource, a day and a slot, and books with or without a token.
+Booking with a token creates the appointment and the token in one
+`care_super_batch_be` request. Then the plugin runs `src/lib/invoiceFlow.ts`:
 
 1. Lists charge items linked to the new appointment.
 2. Finds an active, billable account for the patient.
 3. Creates a draft invoice and immediately moves it to `issued`.
-4. Navigates to the invoice page with the payment sheet auto-opened.
+4. Navigates to the invoice page with the payment sheet open.
 
 If the appointment has no charge items or the patient has no open account,
-the plug falls through to care_fe's default post-create navigation.
+the plugin opens the appointment instead.
 
 ## How it works
 
-This plug uses care_fe's **component override registry**
-(`src/lib/override/` in care_fe). The bridge `window.__careOverrides` is
-installed by care_fe at bootstrap; the plug calls
-`addComponent("BookAppointmentDetails", { component, condition })` to
-register its fork.
+CARE replaces a component through its override registry (`src/lib/override/`
+in care_fe). The manifest's `overrides` (`src/componentOverrides.ts`) names
+each CARE component and its replacement; CARE registers them when it loads
+the plugin. A replacement receives CARE's original component as `__base`.
 
-The fork is scoped by `condition.custom` to the two care_fe routes that mount
+CARE can replace a component only when it registered it. It registers a
+component when `REACT_MFE_REGISTERED_COMPONENTS` names it; empty or unset
+registers none, `*` registers all, and an unknown name fails CARE's build.
+`PaymentReconciliationSheet` is registered by CARE itself, so leave it out of
+the setting: listing it fails CARE's build.
+
+An override can carry a `condition`. CARE evaluates it on every navigation,
+and renders its own component wherever the condition fails.
+`BookAppointmentDetails` is scoped to the two routes that mount
 `BookAppointmentSheet`:
 
 - `PatientHome` → `/facility/:facilityId/patients/home`
 - `PatientProfile` → `/patient/:id[/:tab]` and
   `/facility/:facilityId/patient/:id[/:tab]`
 
-Anywhere else (including future consumers of `BookAppointmentDetails`),
-the override is skipped and the core's base component renders.
+`condition.custom` receives CARE's override context. Its `route` is the
+current path name, without the query string.
+
+```ts
+{
+  component: "MyComponent",
+  replacement: MyReplacement,
+  condition: {
+    custom: ({ route }) => route?.startsWith("/facility/") ?? false,
+    // Also (all optional, all must match): page, userRole, facilityType,
+    // stackPath (needs the ancestors registered in CARE too).
+  },
+}
+```
+
+A replacement that only handles some cases can render CARE's original for the
+rest:
+
+```tsx
+export function MyReplacement({
+  __base: Base,
+  ...props
+}: Props & { __base: ComponentType<Props> }) {
+  if (!shouldReplace(props)) return <Base {...props} />;
+  return <MyImpl {...props} />;
+}
+```
 
 ### Prints
 
@@ -90,13 +145,13 @@ host, not on the plug.
 
 ### Host (care_fe) environment
 
-| Setting                                                   | Effect in the plug                                                                                                                                                                                                 |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `REACT_MFE_REGISTERED_COMPONENTS`                         | Must list every overridden component: `TypstPrintPreview`, `AdmissionForm`, `BookAppointmentDetails`, `PaymentReconciliationSheet` and `DispenseOrderViewFooter`. A missing name silently shows care_fe's version. |
-| `REACT_ALLOWED_ENCOUNTER_CLASSES`                         | Admission offers only the allowed classes of inpatient (`imp`) and observation (`obsenc`).                                                                                                                         |
-| `REACT_PAYMENT_LOCATION_REQUIRED` (default `true`)        | Payment sheet: the payment location is required.                                                                                                                                                                   |
-| `REACT_DEFAULT_PAYMENT_METHOD`                            | Payment sheet: the preselected payment method.                                                                                                                                                                     |
-| `REACT_PAGINATION_LIMIT_OFFSET_MAX_LIMIT` (default `200`) | Page size for the plug's "fetch all pages" queries.                                                                                                                                                                |
+| Setting                                                   | Effect in the plug                                                                                                                                                                                                                                            |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REACT_MFE_REGISTERED_COMPONENTS`                         | Must list `TypstPrintPreview`, `AdmissionForm`, `BookAppointmentDetails` and `DispenseOrderViewFooter`. A missing name silently shows care_fe's version. Leave out `PaymentReconciliationSheet`: CARE registers it itself, and listing it fails CARE's build. |
+| `REACT_ALLOWED_ENCOUNTER_CLASSES`                         | Admission offers only the allowed classes of inpatient (`imp`) and observation (`obsenc`).                                                                                                                                                                    |
+| `REACT_PAYMENT_LOCATION_REQUIRED` (default `true`)        | Payment sheet: the payment location is required.                                                                                                                                                                                                              |
+| `REACT_DEFAULT_PAYMENT_METHOD`                            | Payment sheet: the preselected payment method.                                                                                                                                                                                                                |
+| `REACT_PAGINATION_LIMIT_OFFSET_MAX_LIMIT` (default `200`) | Page size for the plug's "fetch all pages" queries.                                                                                                                                                                                                           |
 
 ### Backend extensions (care_state_hmis)
 
@@ -123,80 +178,72 @@ where a field shows.
 
 ```
 src/
-├── componentOverrides.ts                    # one-line registration: which key → which component
-├── manifest.tsx                             # plug manifest; imports componentOverrides as a side-effect
+├── manifest.tsx                 # pages, components and overrides the plugin adds to CARE
+├── componentOverrides.ts        # which CARE component → which replacement
 ├── lib/
-│   ├── hostOverrides.ts                     # typed wrapper around window.__careOverrides (copy-paste-ready for new plugs)
-│   └── invoiceFlow.ts                       # the business logic: list → find account → create → issue
-├── pages/Appointments/BookAppointment/
-│   └── BookAppointmentDetails.tsx           # fork of care_fe component; calls runInvoiceFlow on success
-├── types/billing/                           # cloned care_fe types (account, chargeItem, invoice, …)
-└── Utils/request/                           # cloned care_fe request layer (query, mutate, errorHandler)
+│   ├── invoiceFlow.ts           # appointment billing: list charge items → find account → create → issue
+│   ├── plug-root.tsx            # slug, the root class the stylesheet is scoped to, PlugRoot
+│   ├── router/                  # navigation helpers on CARE's shared TanStack Router
+│   └── shims/                   # host i18next and use-sync-external-store shims (see vite.config.ts)
+├── style/
+│   ├── index.css                # the plugin's Tailwind build (utilities only)
+│   └── careui.css               # CARE's theme map (a reference) and compatibility rules
+├── types/host.ts                # the parts of CARE's plugin contract the plugin uses
+├── components/ui/               # copies of care_fe's CareUI components
+└── pages/, components/, types/  # replacements and copies of care_fe modules
+scripts/                         # build-time CSS scoping and the guard checks
 ```
 
-Only two files contain plug-specific logic: `componentOverrides.ts` (the
-intent) and `lib/invoiceFlow.ts` (the behaviour). Everything else is either
-the forked component, the typed bridge to care_fe, or cloned care_fe
-modules.
-
-## Getting started
+## Local development
 
 ```bash
-npm install
-npm run dev          # vite preview + vite build --watch on :4173
+npm ci
+npm run dev          # vite build --watch, served by vite preview on :4173
 ```
 
-Run CARE locally (see care_fe repo) with this plug cloned into care_fe's
-`apps/` folder. care_fe's vite config picks it up automatically.
+Point a CARE at `http://localhost:4173/assets/remoteEntry.js`. On a local
+care_fe, add
+`REACT_ENABLED_APPS=egovhealthcare/care_govt_hmis_fe@localhost:4173/assets/remoteEntry.js`
+to its `.env.local`; this overrides the backend's plug configuration for the
+slug without changing the database. Build CARE with
+`REACT_MFE_REGISTERED_COMPONENTS=TypstPrintPreview,AdmissionForm,BookAppointmentDetails,DispenseOrderViewFooter`.
+Alternatively, mount this repository at `care_fe/apps/care_govt_hmis_fe` and
+run care_fe's dev server, which loads the plugin from source.
 
-## Writing a new plug
+Before pushing, run:
 
-Use this repo as a reference. The minimum set of files a new plug needs:
-
-1. `src/lib/hostOverrides.ts` — copy verbatim. Plug-agnostic.
-2. `src/componentOverrides.ts` — replace the map with your own
-   `{ key: { component, condition? } }` entries.
-3. `src/Utils/request/` — copy verbatim if your override calls care_fe APIs.
-4. The forked component(s) themselves, plus any business helpers.
-5. `manifest.tsx` and `vite.config.ts` federation/manifest plumbing.
-
-### Scoping an override
-
-Every entry accepts an optional `condition`. care_fe evaluates it on
-every navigation; the override only applies when the condition passes.
-
-```ts
-defineComponentOverrides({
-  MyComponent: {
-    component: MyFork,
-    condition: {
-      // URL match — uses care_fe's OverrideContext.route (= usePath())
-      custom: ({ route }) => route?.startsWith("/facility/") ?? false,
-
-      // Other supported fields (all optional, all AND-ed):
-      // page: "facility" | ["facility", "patient"],
-      // userRole: "doctor",
-      // facilityType: "hospital",
-      // stackPath: ["ParentComponent", "MyComponent"],   // requires ancestors to be register()-wrapped in care_fe
-    },
-  },
-});
+```bash
+npm run typecheck
+npm run lint
+npm run build
+npm run guard
 ```
 
-Omit `condition` to override globally.
+The plugin has no unit tests yet.
 
-### Falling through to care_fe's base
+## Styling
 
-Override components receive care_fe's original implementation as
-`props.__base`. Use it when your override should only kick in for some
-prop shapes:
+The plugin uses CARE's own UI components and design tokens, so it matches
+the surrounding page and follows CARE's theme (dark mode, colour-vision and
+high-contrast modes, and any deployment palette).
 
-```tsx
-export function MyFork({
-  __base,
-  ...props
-}: Props & { __base?: ComponentType }) {
-  if (!shouldFork(props) && __base) return <__base {...props} />;
-  return <MyImpl {...props} />;
-}
-```
+- `src/style/index.css` is the plugin's own Tailwind build: utilities for the
+  classes in `src/`, and no preflight. CARE loads it with the manifest.
+- `src/style/careui.css` maps Tailwind utilities to CARE's tokens as a
+  reference only (`bg-primary` → `var(--primary)`); it declares no token of
+  its own. Its last block repeats CARE's compatibility rules for its
+  components (for example, select triggers fill their field), which the
+  plugin's scoped utilities would otherwise outrank. Copy these blocks again
+  from care_fe when CARE's styles change. Keep `tw-animate-css` at care_fe's
+  version: its keyframes and `@property` rules are global.
+- The production stylesheet is scoped to `.care-govt-hmis-fe`
+  (`scripts/postcss-scope-plugin.ts`), so its utilities cannot restyle CARE.
+  The class must be on every plugin root: plugin pages render in `PlugRoot`,
+  replacements and components put it on their own root element, and the
+  portalled popups in `src/components/ui/` carry it on Base UI's portal
+  element (marked "Plugin adaptation"). A replacement that renders CARE's
+  `__base`, such as `TypstPrintPreview`, must not carry it.
+- `src/components/ui/` holds copies of care_fe's CareUI components. Keep
+  them as care_fe has them, except for the marked adaptations.
+- `npm run guard` checks the build: every rule is scoped, no CareUI token is
+  redeclared, and no chunk calls hooks on a bundled React.

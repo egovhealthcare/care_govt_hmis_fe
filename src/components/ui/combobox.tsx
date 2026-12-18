@@ -24,6 +24,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { PLUG_ROOT_CLASS } from "@/lib/plug-root";
 import { cn } from "@/lib/utils";
 import { CheckIcon, ChevronDownIcon, XIcon } from "lucide-react";
 
@@ -155,7 +156,10 @@ function ComboboxContent({
     | "collisionAvoidance"
   >) {
   return (
-    <ComboboxPrimitive.Portal>
+    <ComboboxPrimitive.Portal
+      // Plugin adaptation: scope the plug's stylesheet (src/lib/plug-root.tsx).
+      className={PLUG_ROOT_CLASS}
+    >
       <ComboboxPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}

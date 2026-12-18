@@ -24,7 +24,6 @@ interface InvoiceContent {
   items: Item[];
 }
 
-
 function addServiceResourceAndCategory(
   items: Item[],
   chargeItems: ChargeItemRead[],
@@ -89,7 +88,10 @@ function addHmisInvoiceDetails(
       },
     };
   } catch (error) {
-    console.warn("[care_govt_hmis] invoice print customisation failed", error);
+    console.warn(
+      "[care_govt_hmis_fe] invoice print customisation failed",
+      error,
+    );
     return content;
   }
 }

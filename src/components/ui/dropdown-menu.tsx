@@ -21,6 +21,7 @@ import {
   menuTriggerNativeButton,
   resolveMenuChild,
 } from "@/components/ui/menu-compat";
+import { PLUG_ROOT_CLASS } from "@/lib/plug-root";
 import { cn } from "@/lib/utils";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
 
@@ -71,7 +72,14 @@ function DropdownMenu({ onOpenChange, ...props }: MenuPrimitive.Root.Props) {
 }
 
 function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
-  return <MenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />;
+  return (
+    <MenuPrimitive.Portal
+      data-slot="dropdown-menu-portal"
+      // Plugin adaptation: scope the plug's stylesheet (src/lib/plug-root.tsx).
+      className={PLUG_ROOT_CLASS}
+      {...props}
+    />
+  );
 }
 
 function DropdownMenuTrigger({
@@ -139,7 +147,10 @@ function DropdownMenuContent({
     avoidCollisions?: boolean;
   }) {
   return (
-    <MenuPrimitive.Portal>
+    <MenuPrimitive.Portal
+      // Plugin adaptation: scope the plug's stylesheet (src/lib/plug-root.tsx).
+      className={PLUG_ROOT_CLASS}
+    >
       <MenuPrimitive.Positioner
         className="isolate z-50 outline-none"
         align={align}

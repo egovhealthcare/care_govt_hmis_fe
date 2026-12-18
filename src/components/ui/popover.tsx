@@ -22,6 +22,7 @@ import {
   type OverlayContentEvents,
   type RenderProp,
 } from "@/components/ui/overlay-compat";
+import { PLUG_ROOT_CLASS } from "@/lib/plug-root";
 import { cn } from "@/lib/utils";
 
 const PopoverAnchorContext = React.createContext<{
@@ -147,7 +148,10 @@ function PopoverContent({
     finalFocus,
   });
   return (
-    <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Portal
+      // Plugin adaptation: scope the plug's stylesheet (src/lib/plug-root.tsx).
+      className={PLUG_ROOT_CLASS}
+    >
       <PopoverPrimitive.Positioner
         anchor={context?.anchor ?? undefined}
         collisionPadding={collisionPadding}

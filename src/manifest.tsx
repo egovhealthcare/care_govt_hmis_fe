@@ -1,62 +1,38 @@
 import { lazy } from "react";
 
-import "./componentOverrides";
+import "@/style/index.css";
 
-import { PatientRead } from "@/types/emr/patient/patient";
-import { FacilityRead } from "@/types/facility/facility";
+import { overrides } from "@/componentOverrides";
+import { PLUGIN_SLUG, PlugRoot } from "@/lib/plug-root";
 import { BookAppointmentDetails as BookAppointmentPage } from "@/pages/Appointments/BookAppointment/BookAppointmentPage";
 import EncounterExternalIdentifierSettings from "@/pages/Facility/settings/EncounterExternalIdentifierSettings";
+import type { PluginManifest } from "@/types/host";
 
-interface NavigationLink {
-  url: string;
-  name: string;
-  icon?: React.ReactNode;
-  children?: NavigationLink[];
-}
-
-interface Manifest {
-  plugin: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  routes: Record<string, (...args: any) => React.ReactNode>;
-  extends: string[];
-  components: {
-    PatientInfoCardActions: React.LazyExoticComponent<
-      React.FC<{
-        patient: PatientRead;
-        facilityId: string;
-        canWritePatient?: boolean;
-      }>
-    >;
-    FacilityHomeActions: React.LazyExoticComponent<
-      React.FC<{ facility: FacilityRead }>
-    >;
-  };
-  navItems?: NavigationLink[];
-  userNavItems?: NavigationLink[];
-  adminNavItems?: NavigationLink[];
-}
-
-const manifest: Manifest = {
-  plugin: "care_govt_hmis",
+const manifest: PluginManifest = {
+  plugin: PLUGIN_SLUG,
   routes: {
     "/facility/:facilityId/patient/:patientId/book-appointment": ({
       patientId,
-    }) => <BookAppointmentPage patientId={patientId} />,
+    }) => (
+      <PlugRoot>
+        <BookAppointmentPage patientId={patientId} />
+      </PlugRoot>
+    ),
     "/facility/:facilityId/settings/encounter": ({ facilityId }) => (
-      <EncounterExternalIdentifierSettings facilityId={facilityId} />
+      <PlugRoot>
+        <EncounterExternalIdentifierSettings facilityId={facilityId} />
+      </PlugRoot>
     ),
   },
-  extends: [],
   components: {
     PatientInfoCardActions: lazy(
-      () => import("./components/Patient/PatientInfoCardActions"),
+      () => import("@/components/Patient/PatientInfoCardActions"),
     ),
     FacilityHomeActions: lazy(
       () => import("@/components/Facility/FacilityHomeActions"),
     ),
   },
-  userNavItems: [],
-  adminNavItems: [],
+  overrides,
 };
 
 export default manifest;

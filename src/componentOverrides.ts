@@ -1,36 +1,37 @@
 /**
- * Component overrides this plug contributes to the host.
- *
- * Each key here is a host component identifier (see the host's
- * `src/lib/override/keys` registry). The value is the forked implementation
- * the host should render in place of its own.
- *
- * Imported for side-effects from `manifest.tsx`.
+ * CARE components this plug replaces, declared in the manifest's
+ * `overrides`. Each `component` is the key CARE registered the component
+ * under (care_fe `src/lib/override/`); `replacement` renders in its place
+ * and receives CARE's original as `__base`. CARE lists these on the app's
+ * page under Apps.
  */
+import { AdmissionForm } from "@/components/Encounter/AdmissionForm";
+import { PlugTypstPrintPreview } from "@/components/Print/TypstPrintPreview";
 import { BookAppointmentDetails } from "@/pages/Appointments/BookAppointment/BookAppointmentDetails";
 import { PaymentReconciliationSheet } from "@/pages/Facility/billing/PaymentReconciliationSheet";
 import { DispenseOrderViewFooter } from "@/pages/Facility/services/pharmacy/components/DispenseOrderViewFooter";
-import { defineComponentOverrides } from "@/lib/hostOverrides";
-import { PlugTypstPrintPreview } from "@/components/Print/TypstPrintPreview";
-import { AdmissionForm } from "@/components/Encounter/AdmissionForm";
+import type { PluginOverride } from "@/types/host";
 
-defineComponentOverrides({
-  AdmissionForm: {
-    component: AdmissionForm,
+export const overrides: PluginOverride[] = [
+  {
+    component: "AdmissionForm",
+    replacement: AdmissionForm,
     description:
       "Admits in one atomic super batch, adds the encounter's extension fields " +
       "(e.g. attender) and allows a ward instead of a bed.",
   },
-  TypstPrintPreview: {
-    component: PlugTypstPrintPreview,
+  {
+    component: "TypstPrintPreview",
+    replacement: PlugTypstPrintPreview,
     description:
       "Adjusts print content for HMIS. " +
       "Invoice: charge item origin and category, and IP number for inpatient accounts.",
   },
-  BookAppointmentDetails: {
-    component: BookAppointmentDetails,
+  {
+    component: "BookAppointmentDetails",
+    replacement: BookAppointmentDetails,
     description:
-      "Auto-creates and issues an invoice on appointment confirmation when the appointment has charge items.",
+      "Opens the plug's booking page, which invoices the appointment when it has charge items.",
     // Scope to the two routes that mount `BookAppointmentSheet` today:
     //   - PatientHome:    /facility/:facilityId/patients/home
     //   - PatientProfile: /patient/:id[/:tab]
@@ -43,25 +44,18 @@ defineComponentOverrides({
         /^(\/facility\/[^/]+)?\/patient(s\/home|\/[^/]+)/.test(route),
     },
   },
-  PaymentReconciliationSheet: {
-    component: PaymentReconciliationSheet,
+  {
+    // CARE registers this component itself, so it needs no entry in
+    // REACT_MFE_REGISTERED_COMPONENTS.
+    component: "PaymentReconciliationSheet",
+    replacement: PaymentReconciliationSheet,
     description:
       "Overrides the host's PaymentReconciliationSheet with a version that supports reconciling payments for appointments.",
-    // Scope to the route that mounts `PaymentReconciliationSheet` today:
-    //   - FacilityBilling: /facility/:facilityId/billing/reconcile-payments
-    // Anywhere else, the override is skipped and the host's base
-    // component renders.
-    // condition: {
-    //   custom: ({ route }) =>
-    //     typeof route === "string" &&
-    //     /^\/facility\/[^/]+\/billing\/invoices\/[^/]+\/pay\?sourceUrl=[^/]+appointment[^/]+/.test(
-    //       route,
-    //     ),
-    // },
   },
-  DispenseOrderViewFooter: {
-    component: DispenseOrderViewFooter,
+  {
+    component: "DispenseOrderViewFooter",
+    replacement: DispenseOrderViewFooter,
     description:
       "Also allows completing a dispense when the invoice has no amount due, not just when it is balanced.",
   },
-});
+];

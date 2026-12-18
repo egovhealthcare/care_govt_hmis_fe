@@ -1,7 +1,7 @@
 // ESM port of `use-sync-external-store/shim/with-selector` (MIT, Meta
-// Platforms), aliased in vite.config.ts for the same reason as
-// `./useSyncExternalStore.ts`: imports `react` as an ES module so that module
-// federation resolves it to the host's React.
+// Platforms; see scripts/licenses/react-LICENSE), aliased in vite.config.ts
+// for the same reason as `./useSyncExternalStore.ts`: imports `react` as an
+// ES module so that module federation resolves it to the host's React.
 import {
   useDebugValue,
   useEffect,

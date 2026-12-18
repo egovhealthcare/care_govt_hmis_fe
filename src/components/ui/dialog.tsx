@@ -16,6 +16,7 @@ import {
   type OverlayContentEvents,
   type RenderProp,
 } from "@/components/ui/overlay-compat";
+import { PLUG_ROOT_CLASS } from "@/lib/plug-root";
 import { cn } from "@/lib/utils";
 import { XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -66,7 +67,14 @@ function DialogTrigger({
 }
 
 function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
+  return (
+    <DialogPrimitive.Portal
+      data-slot="dialog-portal"
+      // Plugin adaptation: scope the plug's stylesheet (src/lib/plug-root.tsx).
+      className={PLUG_ROOT_CLASS}
+      {...props}
+    />
+  );
 }
 
 function DialogClose({

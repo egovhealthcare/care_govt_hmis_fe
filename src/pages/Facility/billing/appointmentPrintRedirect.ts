@@ -50,26 +50,13 @@ export const getAppointmentPrintRedirectDecision =
 
 export function redirectToAppointmentPrintFromSourceUrl() {
   const appointmentPrintRedirect = getAppointmentPrintRedirectDecision();
-  console.log(
-    "[care_appointment_plug] appointment print redirect check",
-    appointmentPrintRedirect,
-  );
 
   if (!appointmentPrintRedirect.printUrl) {
-    console.log("[care_appointment_plug] no appointment print redirect", {
-      reason: appointmentPrintRedirect.reason,
-      sourceUrl: appointmentPrintRedirect.sourceUrl,
-    });
     return false;
   }
 
   const invoiceUrl = `${window.location.pathname.replace(/\/pay$/, "")}${window.location.search}`;
   window.history.replaceState(window.history.state, "", invoiceUrl);
-  console.log("[care_appointment_plug] redirecting to appointment print", {
-    sourceUrl: appointmentPrintRedirect.sourceUrl,
-    invoiceUrl,
-    printUrl: appointmentPrintRedirect.printUrl,
-  });
   navigate({ href: appointmentPrintRedirect.printUrl });
   return true;
 }

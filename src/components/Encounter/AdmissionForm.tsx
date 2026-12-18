@@ -57,6 +57,8 @@ import {
 } from "@/hooks/useExtensions";
 import { useNavigationBlocker } from "@/hooks/useNavigationBlocker";
 
+import { PLUG_ROOT_CLASS } from "@/lib/plug-root";
+
 import FacilityOrganizationTreeSelect, {
   useDefaultOrganizations,
 } from "@/pages/Facility/settings/organizations/components/FacilityOrganizationTreeSelect";
@@ -623,7 +625,7 @@ export function AdmissionForm({
   // search), and React would bubble its submit events up to this one.
   return (
     <Form {...form}>
-      <div className="space-y-4">
+      <div className={`${PLUG_ROOT_CLASS} space-y-4`}>
         <AdmissionPanel title={t("admit_patient")} headingLevel={1}>
           <div className="divide-y divide-soft-border">
             <AdmissionRow title={t("type_of_encounter")}>

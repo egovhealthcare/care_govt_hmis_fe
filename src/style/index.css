@@ -1,0 +1,12 @@
+/* The stylesheet the remote injects into the CARE page: utilities only.
+   The Tailwind theme and CareUI's token map are REFERENCES (./careui.css), so
+   utilities resolve against CARE's own tokens at run time. No preflight and
+   no `:root` theme: CARE already provides both. Classes are read from src/
+   only. At build time every selector is scoped to `.care-govt-hmis-fe`
+   (scripts/postcss-scope-plugin.ts). In-tree dev (care_fe/apps/) strips the
+   `tailwindcss` imports and CARE's Tailwind generates the plug's classes
+   itself. */
+@import "tailwindcss/theme.css" layer(theme) theme(reference);
+@import "tailwindcss/utilities.css" layer(utilities) source("../");
+@import "tw-animate-css";
+@import "./careui.css";

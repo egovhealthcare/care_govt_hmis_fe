@@ -4,6 +4,7 @@ import {
   PauseCircle,
   WrenchIcon,
 } from "lucide-react";
+import { PLUG_ROOT_CLASS } from "@/lib/plug-root";
 import { navigate } from "@/lib/router/navigate";
 import { ComponentType, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -183,7 +184,9 @@ function OpenDispenseOrderFooter({
 
   return (
     <>
-      <div className="fixed bottom-0 left-0 right-0 z-10 px-4 md:px-6 py-4 bg-white border-t border-gray-200 shadow-md flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div
+        className={`${PLUG_ROOT_CLASS} fixed bottom-0 left-0 right-0 z-10 px-4 md:px-6 py-4 bg-white border-t border-gray-200 shadow-md flex flex-col md:flex-row md:items-center md:justify-between gap-3`}
+      >
         <div className="flex flex-col gap-3.5 text-sm text-gray-700">
           {canCompleteDispense ? (
             <>

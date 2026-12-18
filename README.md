@@ -23,7 +23,7 @@ Billing, admission and pharmacy workflows for government hospitals running CARE.
 CARE Govt HMIS needs CARE 3.1 or later. For CARE 3.0, use the [`care-3.0` version](https://github.com/egovhealthcare/care_govt_hmis_fe/tree/care-3.0).
 
 1. A CARE administrator installs **CARE Govt HMIS** from the Apps page.
-2. CARE must allow the plugin to replace these screens. Add `TypstPrintPreview`, `AdmissionForm`, `BookAppointmentDetails`, `PaymentReconciliationSheet` and `DispenseOrderViewFooter` to CARE's `REACT_MFE_REGISTERED_COMPONENTS` setting.
+2. CARE must allow the plugin to replace these screens. Add `TypstPrintPreview`, `AdmissionForm`, `BookAppointmentDetails` and `DispenseOrderViewFooter` to CARE's `REACT_MFE_REGISTERED_COMPONENTS` setting. The payment sheet needs no entry: CARE allows it already, and listing it stops CARE from building.
 3. The CARE server needs the `care_super_batch_be` plugin and the encounter identifiers service. Ward admission and the extra admission details come from the hospital's `care_state_hmis` extensions.
 4. Set the identifier format on the facility's **Encounter Identifier Settings** page.
 

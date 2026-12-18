@@ -78,12 +78,12 @@ const TokenCategorySelect = ({
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={NO_TOKEN}>
-          {t("book_without_token", { ns: "care_appointment_plug" })}
+          {t("book_without_token", { ns: "care_govt_hmis_fe" })}
         </SelectItem>
         {categories.map((category) => (
           <SelectItem key={category.id} value={category.id}>
             {t("book_with_token", {
-              ns: "care_appointment_plug",
+              ns: "care_govt_hmis_fe",
               category: category.name,
             })}
           </SelectItem>
@@ -249,11 +249,11 @@ const BookAppointmentDetailsBase = ({
     } catch (err) {
       if (err instanceof InvoiceIssueError) {
         toast.error(
-          t("invoice_creation_failed", { ns: "care_appointment_plug" }),
+          t("invoice_creation_failed", { ns: "care_govt_hmis_fe" }),
         );
       }
       console.error(
-        "[care_appointment_plug] invoice flow failed; falling back",
+        "[care_govt_hmis_fe] invoice flow failed; falling back",
         err,
       );
     }
@@ -330,7 +330,7 @@ const BookAppointmentDetailsBase = ({
               disabled={isCreating || isLoadingTokenCategories}
               data-shortcut-id="enter-action"
             >
-              {t("proceed", { ns: "care_appointment_plug" })}
+              {t("proceed", { ns: "care_govt_hmis_fe" })}
               <KeyboardShortcutBadge
                 shortcut={formatKeyboardShortcut("enter")}
                 className="ml-1"
@@ -438,7 +438,7 @@ const BookAppointmentDetailsBase = ({
                       !selectedSlotId || isCreating || isLoadingTokenCategories
                     }
                   >
-                    {t("proceed", { ns: "care_appointment_plug" })}
+                    {t("proceed", { ns: "care_govt_hmis_fe" })}
                   </Button>
                 </div>
               </>

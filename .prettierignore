@@ -1,7 +1,8 @@
-dist
-public
-lib
-build
+/dist
+/public
+/lib
+/build
 *.css
 *.gen.tsx
 *.bs.js
+package-lock.json

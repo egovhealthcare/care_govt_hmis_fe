@@ -82,6 +82,77 @@ a copy (`src/components/Encounter/AdmissionForm.tsx`) that:
 The host must allow the override: add `AdmissionForm` to
 `REACT_MFE_REGISTERED_COMPONENTS`.
 
+### Questionnaire actions
+
+The backend's `questionnaire_actions` plug (in `care_state_hmis`) adds actions
+to Questionnaire Studio's "Then" list. CARE runs them when a form is submitted
+and returns their results in the response's `_actions`
+(`{slug, instruction_type, results}`), but its frontend only toasts
+`results.message`. This plug does in the browser what the results
+of those actions ask for: one **handler** per action in
+`src/lib/questionnaireActions/handlers/`.
+
+| Action   | Slug       | What the handler does                                                                                                                                                 |
+| -------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Redirect | `redirect` | Opens the destination the backend resolved: a questionnaire's fill page, a report, or a patient or encounter tab (`handlers/redirect.ts` maps each to its CARE route) |
+
+How it works:
+
+1. `QuestionnaireActionsBootstrap` (`src/components/Questionnaire/`) renders
+   nothing. It sits in care_fe slots only to reach care_fe's query client and
+   router: `GlobalMount`, which care_fe's root route renders once on every
+   page, and, for care_fe versions without that slot, `Scribe` (every
+   encounter fill page). It ignores the slots' props and does not displace
+   other plugins: care_fe renders each plugin's component in a slot side by
+   side.
+2. It subscribes once to the query client's mutation cache. For each
+   successful write it groups the `_actions` results (also inside batch
+   results) by slug and calls each handler once, in the order the actions ran
+   (`outcomeListener.ts`). Results with no handler are left to care_fe; a
+   handler that throws is logged and does not stop the others.
+3. Handlers open pages with `openPage(url)` from their context. It waits until
+   the submit the write belongs to has finished (the admission form, for
+   example, sends a second batch after creating the encounter), and then until
+   care_fe's own navigation after it has finished (leaving the submitted form,
+   or opening the new encounter), so Back returns there. It opens only CARE
+   paths (never web addresses), and opens one page per write: the first call
+   wins.
+
+This needs no entry in `REACT_MFE_REGISTERED_COMPONENTS`. When upgrading
+care_fe, check that its root route (`src/routes/__root.tsx`) still renders the
+`GlobalMount` slot, and the fill page the `Scribe` slot
+(`src/components/QuestionnaireV2/fill/FillPageBody.tsx` in care_fe). If they
+stop, the handlers stop running; server-side actions and toasts still work.
+
+Once mounted, the listener stays for the life of the page.
+
+**Adding a handler** (only for an action whose effect happens in the browser;
+actions that change server data or only show a message need nothing here):
+
+1. Write `src/lib/questionnaireActions/handlers/myAction.ts`:
+
+   ```ts
+   import type { OutcomeHandler } from "@/lib/questionnaireActions/handlers/types";
+   import { isRecord, isUuid } from "@/lib/questionnaireActions/outcomes";
+
+   export const myActionHandler: OutcomeHandler = {
+     slug: "my_action", // the backend instruction's slug
+     handle(outcomes, { openPage, queryClient }) {
+       for (const { results } of outcomes) {
+         if (!isRecord(results)) continue;
+         // e.g. refresh a view:  queryClient.invalidateQueries({ queryKey: [...] })
+         // e.g. open a page:     openPage(`/some/${id}`)
+       }
+     },
+   };
+   ```
+
+2. List it in `HANDLERS` in `src/lib/questionnaireActions/handlers/index.ts`.
+3. Test it next to the handler (see `redirect.test.ts`), and run `npm test`.
+
+`results` comes from the server: check its shape, and accept only UUIDs
+(`isUuid`) for anything you put in a URL.
+
 ## Configuration
 
 Everything the plug does that a deployment can switch or tune. Host settings
@@ -118,6 +189,7 @@ where a field shows.
 | Encounter identifiers service (`/api/encounter_identifiers/...`)      | Required for the encounter identifier settings page. The generated identifier is the IP number on the invoice print (inpatient accounts only). |
 | Token categories (facility, per resource type)                        | Booking offers "book with token" for each; the category marked default is preselected, otherwise "without token".                              |
 | Charge items linked to an appointment, and the patient's open account | "Proceed to billing" issues an invoice only when both exist; otherwise it opens the appointment.                                               |
+| `questionnaire_actions` (`care_state_hmis`)                           | Required for questionnaire actions: without it Studio does not offer them, and the handlers have nothing to act on.                            |
 
 ## Layout
 
@@ -127,6 +199,7 @@ src/
 ├── manifest.tsx                             # plug manifest; imports componentOverrides as a side-effect
 ├── lib/
 │   ├── hostOverrides.ts                     # typed wrapper around window.__careOverrides (copy-paste-ready for new plugs)
+│   ├── questionnaireActions/                # browser handlers for questionnaire actions (see "Questionnaire actions")
 │   └── invoiceFlow.ts                       # the business logic: list → find account → create → issue
 ├── pages/Appointments/BookAppointment/
 │   └── BookAppointmentDetails.tsx           # fork of care_fe component; calls runInvoiceFlow on success

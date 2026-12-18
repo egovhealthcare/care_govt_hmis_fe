@@ -30,6 +30,11 @@ interface Manifest {
     FacilityHomeActions: React.LazyExoticComponent<
       React.FC<{ facility: FacilityRead }>
     >;
+    // Care's Scribe slot on the questionnaire fill page. Used only to start
+    // the questionnaire action handlers; the props it passes are ignored.
+    Scribe: React.LazyExoticComponent<React.FC>;
+    // Care's app-wide slot, mounted once on every page inside the router.
+    GlobalMount: React.LazyExoticComponent<React.FC>;
   };
   navItems?: NavigationLink[];
   userNavItems?: NavigationLink[];
@@ -53,6 +58,14 @@ const manifest: Manifest = {
     ),
     FacilityHomeActions: lazy(
       () => import("@/components/Facility/FacilityHomeActions"),
+    ),
+    Scribe: lazy(
+      () => import("@/components/Questionnaire/QuestionnaireActionsBootstrap"),
+    ),
+    // On every page, in care_fe versions that have this slot: covers every
+    // page that creates an encounter, such as the admission form.
+    GlobalMount: lazy(
+      () => import("@/components/Questionnaire/QuestionnaireActionsBootstrap"),
     ),
   },
   userNavItems: [],

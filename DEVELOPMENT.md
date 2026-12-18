@@ -151,7 +151,6 @@ actions that change server data or only show a message need nothing here):
    ```
 
 2. List it in `HANDLERS` in `src/lib/questionnaireActions/handlers/index.ts`.
-3. Test it next to the handler (see `redirectToPath.test.ts`), and run `npm test`.
 
 `results` comes from the server: check its shape, and accept only UUIDs
 (`isUuid`) for anything you put in a URL.

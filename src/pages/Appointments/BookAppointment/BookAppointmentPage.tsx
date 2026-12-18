@@ -38,6 +38,7 @@ import { ScheduleResourceFormState } from "@/components/Schedule/ResourceSelecto
 import { Appointment } from "@/types/scheduling/schedule";
 import { AppointmentDateSelection } from "./AppointmentDateSelection";
 import { AppointmentFormSection } from "./AppointmentFormSection";
+import { proceedOnEnter } from "./proceedOnEnter";
 
 /**
  * Public prop contract for `BookAppointmentDetails`. Plug overrides registered
@@ -273,7 +274,7 @@ const BookAppointmentDetailsBase = ({
   };
 
   return (
-    <div className="w-full">
+    <div className="w-full" onKeyDownCapture={proceedOnEnter}>
       <div className="flex flex-row justify-center gap-4">
         <div className="flex w-114 flex-col gap-8 rounded-lg bg-white p-4 shadow">
           <AppointmentFormSection
@@ -382,7 +383,10 @@ const BookAppointmentDetailsBase = ({
           height="fixed"
           className="p-1.5"
         >
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-1 pt-2 pb-[env(safe-area-inset-bottom)]">
+          <div
+            className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-1 pt-2 pb-[env(safe-area-inset-bottom)]"
+            onKeyDownCapture={proceedOnEnter}
+          >
             {currentStep === 1 && (
               <>
                 <div className="min-h-0 flex-1 overflow-y-auto">
@@ -436,6 +440,7 @@ const BookAppointmentDetailsBase = ({
                   <Button
                     variant="primary"
                     className="min-w-0 flex-auto"
+                    data-shortcut-id="enter-action"
                     onClick={handleProceedToBilling}
                     disabled={
                       !selectedSlotId || isCreating || isLoadingTokenCategories

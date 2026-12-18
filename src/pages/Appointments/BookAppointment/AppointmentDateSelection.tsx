@@ -187,6 +187,7 @@ const DateColumn = ({
     <Button
       variant="outline"
       type="button"
+      aria-pressed={isSelected}
       disabled={isBeforeToday || isFullyBooked}
       onClick={() => {
         setSelectedDate(date);
